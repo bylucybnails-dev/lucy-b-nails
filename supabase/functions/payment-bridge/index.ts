@@ -23,10 +23,12 @@ Deno.serve(async(req:Request)=>{
   if(body.tenant!=='lucy-b-nails')return json({error:'tenant_mismatch'},403);
   const enabled=Deno.env.get('MP_PAYMENTS_ENABLED')==='true';
   if(body.action==='ping')return json({authenticated:true,payments_enabled:enabled});
-  if(!enabled)return json({error:'payments_disabled'},503);
+  if(!enabled&&body.action!=='refund_context'&&body.action!=='record_deposit_incident')return json({error:'payments_disabled'},503);
   if(!uuid(body.booking_id)||!numberId(body.seller_id))return json({error:'invalid_booking'},400);
   let rpc:string,params:Record<string,unknown>;
-  if(body.action==='register_preference'&&typeof body.preference_id==='string'&&body.preference_id.length>0&&body.preference_id.length<=160){
+  if(body.action==='refund_context'&&numberId(body.payment_id)){
+   rpc='refund_payment_context';params={p_booking:body.booking_id,p_seller:body.seller_id,p_payment:body.payment_id};
+  }else if(body.action==='register_preference'&&typeof body.preference_id==='string'&&body.preference_id.length>0&&body.preference_id.length<=160){
    rpc='register_deposit_preference';params={p_booking:body.booking_id,p_seller:body.seller_id,p_preference:body.preference_id};
   }else if(body.action==='apply_verified_deposit'&&numberId(body.payment_id)&&Number.isFinite(body.amount)&&body.amount>=0&&body.amount<=999999999999&&typeof body.currency==='string'&&/^[A-Z]{3}$/.test(body.currency)){
    rpc='apply_verified_deposit';params={p_booking:body.booking_id,p_seller:body.seller_id,p_payment:body.payment_id,p_amount:body.amount,p_currency:body.currency};
