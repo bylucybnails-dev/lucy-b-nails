@@ -46,10 +46,17 @@ jobs:
           const startCheckout = source.indexOf('function checkoutBreakdown(s)');
           const endCheckout = source.indexOf('function openDepositCheckout',startCheckout);
           assert(startCheckout>=0 && endCheckout>startCheckout);
-          const checkoutContext=vm.createContext({money:n=>'$'+n,fmtDate:d=>d,esc:s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')});
+          const checkoutContext=vm.createContext({locationBlock:city=>'<div>Ciudad '+city+'</div>',money:n=>'$'+n,fmtDate:d=>d,esc:s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')});
           vm.runInContext(source.slice(startCheckout,endCheckout),checkoutContext);
           const breakdown=vm.runInContext("checkoutBreakdown({city:0,date:null,total:20000,deposit:6000,lines:[['<Servicio>',20000]]})",checkoutContext);
           assert(breakdown.includes('&lt;Servicio&gt;') && breakdown.includes('$6000') && breakdown.includes('$14000'));
+          const descriptionStart=source.indexOf('function serviceDescription(row)');
+          const descriptionEnd=source.indexOf('const optionWithoutDescription=',descriptionStart);
+          assert(descriptionStart>=0 && descriptionEnd>descriptionStart);
+          vm.runInContext(source.slice(descriptionStart,descriptionEnd),context);
+          assert.equal(vm.runInContext("serviceDescription(['Servicio',1,2])",context),'');
+          assert.equal(vm.runInContext("serviceDescription(['Servicio',1,2,'fixed',{description:' Oculta ',visible:false}])",context),'');
+          assert.equal(vm.runInContext("serviceDescription(['Servicio',1,2,'fixed',{description:' Visible ',visible:true}])",context),'Visible');
           console.log('JavaScript syntax, WhatsApp templates and locked checkout preview validated');
 
           JS
